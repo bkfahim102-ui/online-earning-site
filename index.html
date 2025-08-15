@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Random Trading Game — FH TECH</title>
+<style>
+:root{--bg:#071022;--card:#0b1220;--accent:#ff7a18;--accent2:#1673ff;--muted:#94a3b8;color-scheme:dark}
+*{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, 'Helvetica Neue', Arial}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,#061226,var(--bg));color:#e6eef8}
+.wrap{max-width:1100px;margin:12px auto;padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:18px}
+.balance{background:linear-gradient(90deg,var(--accent),var(--accent2));padding:8px 12px;border-radius:10px;color:#012;font-weight:700}
+.top-actions{display:flex;gap:8px;align-items:center}
+button{background:#0b1220;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:#e6eef8;cursor:pointer}
+.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#012;border:none}
+nav{display:flex;gap:10px;align-items:center;margin:12px 0;flex-wrap:wrap}
+.notice{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.company{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.company .name{font-weight:700}
+.company .meta{font-size:12px;color:var(--muted)}
+.panel{background:var(--card);padding:12px;border-radius:12px;margin-top:12px}
+#chart{width:100%;height:240px;border-radius:8px;background:linear-gradient(180deg,#061226,#03203a)}
+.controls{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+input,select{padding:8px;border-radius:8px;background:#051124;border:1px solid rgba(255,255,255,0.03);color:#e6eef8}
+.small{font-size:13px;color:var(--muted)}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);padding:12px;z-index:60}
+.card{background:#071429;padding:12px;border-radius:12px;width:100%;max-width:520px}
+@media(max-width:640px){ header{flex-direction:column;align-items:flex-start;gap:8px} .grid{grid-template-columns:repeat(2,1fr)} #chart{height:200px} }
+.success{background:linear-gradient(90deg,#00d07a,#00a3ff);padding:8px;border-radius:8px;color:#012;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Random Trading Game</h1>
+      <div class="small">Responsive — Mobile & Desktop</div>
+    </div>
+
+    <div class="top-actions">
+      <div class="balance" id="balanceDisplay">Balance: ৳0</div>
+      <button id="btnProfile">Profile</button>
+      <button id="btnLogin">Login</button>
+      <button id="btnWithdraw">Withdraw</button>
+    </div>
+  </header>
+
+  <nav>
+    <button id="homeBtn">Home</button>
+    <div class="notice">Company names change every 10 minutes. Click to play.</div>
+  </nav>
+
+  <main id="main">
+    <section id="homeView">
+      <div class="grid" id="companyGrid"></div>
+    </section>
+
+    <section id="detailView" style="display:none">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div>
+            <div id="compName" style="font-weight:800;font-size:18px"></div>
+            <div class="small" id="compTicker"></div>
+          </div>
+          <div class="small">Your Balance: <strong id="balTop">৳0</strong></div>
+        </div>
+
+        <canvas id="chart"></canvas>
+
+        <div class="controls">
+          <div>
+            <button class="primary" id="btnUp">Predict Up</button>
+            <button class="primary" id="btnDown">Predict Down</button>
+          </div>
+
+          <div style="margin-left:auto;min-width:140px">
+            <label class="small">Stake (৳)</label>
+            <input id="stake" type="number" value="10" min="10" />
+          </div>
+        </div>
+
+        <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
+          <div id="roundResult" class="small"></div>
+          <div id="history" class="small" style="margin-left:auto"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="margin-top:18px;color:var(--muted);font-size:13px">Deploy via GitHub + Netlify to enable serverless function (instructions in README).</footer>
+</div>
+
+<!-- PROFILE modal -->
+<div class="modal" id="profileModal"><div class="card">
+  <h3>প্রোফাইল সেটিংস</h3>
+  <div class="small">নাম এবং পেমেন্ট তথ্য এখানে ভরো — সেভ হবে লোকালি।</div>
+  <div style="margin-top:8px">
+    <label class="small">Full Name</label><input id="pfName" placeholder="Full name" />
+    <label class="small" style="margin-top:8px">Phone (Bkash/Nagad)</label><input id="pfPhone" placeholder="01XXXXXXXXX" />
+    <label class="small" style="margin-top:8px">Email (Optional)</label><input id="pfEmail" placeholder="email@example.com" />
+    <label class="small" style="margin-top:8px">Profile Image URL (Optional)</label><input id="pfImage" placeholder="https://..." />
+    <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+      <button id="pfCancel">Cancel</button>
+      <button id="pfSave" class="primary">Save Profile</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- LOGIN modal -->
+<div class="modal" id="loginModal"><div class="card">
+  <h3>Login / Register</h3>
+  <div class="small">Phone or email used for login. (Password optional)</div>
+  <div style="margin-top:8px">
+    <label class="small">Phone or Email</label><input id="liUser" placeholder="01... or email@example.com" />
+    <label class="small" style="margin-top:8px">Password (optional)</label><input id="liPass" placeholder="password (optional)" />
+    <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+      <button id="liCancel">Cancel</button>
+      <button id="liSubmit" class="primary">Submit</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- WITHDRAW modal -->
+<div class="modal" id="withdrawModal"><div class="card">
+  <h3>Withdraw Request</h3>
+  <div class="small">Minimum withdraw ৳100. Request will be sent to admin (Telegram) via Netlify Function.</div>
+  <div style="margin-top:8px">
+    <label class="small">Amount (৳)</label><input id="wdAmount" type="number" placeholder="100" />
+    <label class="small" style="margin-top:8px">Note (Optional)</label><input id="wdMsg" placeholder="Note for admin" />
+    <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+      <button id="wdCancel">Cancel</button>
+      <button id="wdSubmit" class="primary">Submit Withdraw</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- SUCCESS -->
+<div class="modal" id="successModal"><div class="card" style="text-align:center">
+  <div id="successMsg" class="success">Request received — admin will pay within 24 hours.</div>
+  <div style="margin-top:10px;display:flex;justify-content:center"><button id="succClose">Close</button></div>
+</div></div>
+
+<script>
+// ---------- CONFIG ----------
+const API_ENDPOINT = '/.netlify/functions/notify'; // Netlify function path (no domain needed)
+const DEFAULT_BALANCE = 100;
+const COMPANY_COUNT = 24;
+const namePool = ['RisingOne','BrightStar','Moonlight','TigerTrade','Falcon','Atlas','Mercury','Gemini','Aurora','Vanguard','Echo','Sable','Ardor','NovaWave','TideTech','Pulse','Momentum','Harbor','SilkRoad','IronGate','Lotus','Cobalt','Sierra','Mosaic','Summit'];
+
+// ---------- STATE ----------
+let state = { balance:0, companies:[], currentCompany:null, history:{} , profile:null, loggedIn:false };
+function loadState(){ const s = localStorage.getItem('trading_game_netlify_v1'); if(s) state = JSON.parse(s); else { state.balance = DEFAULT_BALANCE; state.companies = new Array(COMPANY_COUNT).fill(0).map((_,i)=>({ id:i, baseName:'Company '+(i+1), displayName:randomFrom(namePool)+'-'+Math.floor(Math.random()*999), ticker:('CMP'+(100+i)) })); state.history={}; saveState(); } }
+function saveState(){ localStorage.setItem('trading_game_netlify_v1', JSON.stringify(state)); }
+function randomFrom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+// ---------- UI ----------
+const companyGrid = document.getElementById('companyGrid');
+const balanceDisplay = document.getElementById('balanceDisplay');
+const balTop = document.getElementById('balTop');
+
+function updateBalanceUI(){ balanceDisplay.textContent = `Balance: ৳${state.balance}`; if(balTop) balTop.textContent = `৳${state.balance}`; }
+function renderHome(){ companyGrid.innerHTML=''; state.companies.forEach(comp=>{ const el=document.createElement('div'); el.className='company'; el.dataset.id=comp.id; el.innerHTML=`<div class="name">${escapeHtml(comp.displayName)}</div><div class="meta">${escapeHtml(comp.baseName)} · ${escapeHtml(comp.ticker)}</div>`; el.addEventListener('click', ()=>openCompany(comp.id)); companyGrid.appendChild(el); }); updateBalanceUI(); }
+
+// ---------- NAMES AUTO CHANGE ----------
+function randomizeCompanyNames(){ state.companies.forEach(c=> c.displayName = randomFrom(namePool) + '-' + Math.floor(Math.random()*999)); saveState(); renderHome(); }
+function ensureNameTimer(){ const last = localStorage.getItem('names_last_changed_netlify'); const now = Date.now(); if(!last || now - parseInt(last) > 10*60*1000){ randomizeCompanyNames(); localStorage.setItem('names_last_changed_netlify',''+now); } const msToNext = 10*60*1000 - ((now - (parseInt(last)||now)) % (10*60*1000)); setTimeout(()=>{ randomizeCompanyNames(); localStorage.setItem('names_last_changed_netlify',''+Date.now()); setInterval(()=>{ randomizeCompanyNames(); localStorage.setItem('names_last_changed_netlify',''+Date.now()); }, 10*60*1000); }, msToNext); }
+
+// ---------- DETAIL & CHART ----------
+const detailView = document.getElementById('detailView'); const homeView = document.getElementById('homeView');
+const compName = document.getElementById('compName'); const compTicker = document.getElementById('compTicker');
+const roundResult = document.getElementById('roundResult'); const historyEl = document.getElementById('history'); const stakeInput = document.getElementById('stake');
+
+function openCompany(id){ const comp = state.companies.find(c=>c.id==id); if(!comp) return; state.currentCompany = comp.id; compName.textContent = comp.displayName; compTicker.textContent = comp.ticker + ' · ' + comp.baseName; homeView.style.display='none'; detailView.style.display='block'; roundResult.textContent='Make a prediction: Up or Down'; historyEl.textContent=''; initChartForCompany(comp.id); }
+document.getElementById('homeBtn').addEventListener('click', ()=>{ detailView.style.display='none'; homeView.style.display='block'; saveState(); renderHome(); });
+
+// canvas
+const canvas = document.getElementById('chart'); const ctx = canvas.getContext('2d'); let chartW, chartH, dpr;
+function resizeCanvas(){ dpr = window.devicePixelRatio||1; chartW = canvas.clientWidth; chartH = canvas.clientHeight; canvas.width = chartW * dpr; canvas.height = chartH * dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+window.addEventListener('resize', ()=>{ resizeCanvas(); drawStatic([]); });
+
+function initChartForCompany(compId){ resizeCanvas(); if(!state.history[compId]){ const arr = new Array(50).fill(0).map((_,i)=>100 + Math.sin(i/5 + Math.random()*3)*8 + Math.random()*6); state.history[compId]=arr; } drawStatic(state.history[compId]); }
+function drawStatic(arr){ ctx.clearRect(0,0,chartW,chartH); ctx.fillStyle='rgba(255,255,255,0.02)'; ctx.fillRect(0,0,chartW,chartH); if(!arr||arr.length<2) return; const min=Math.min(...arr); const max=Math.max(...arr); const pad=20; const usableW=chartW-pad*2; const usableH=chartH-pad*2; ctx.beginPath(); arr.forEach((v,i)=>{ const x=pad + (i/(arr.length-1))*usableW; const y=pad + (1 - (v-min)/(max-min||1))*usableH; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }); ctx.strokeStyle='#6ee7b7'; ctx.lineWidth=2; ctx.stroke(); const last=arr[arr.length-1]; ctx.fillStyle='#e2e8f0'; ctx.font='13px sans-serif'; ctx.fillText('Price: ৳'+last.toFixed(2), 10, 18); }
+
+// ---------- PREDICTION ----------
+document.getElementById('btnUp').addEventListener('click', ()=>runPrediction(true));
+document.getElementById('btnDown').addEventListener('click', ()=>runPrediction(false));
+
+function runPrediction(predictUp){
+  const stake = 10;
+  if(stake > state.balance){ alert('আপনার ব্যালেন্সে পর্যাপ্ত টাকা নেই'); return; }
+  if(!state.currentCompany) return;
+  const compId = state.currentCompany;
+  const hist = state.history[compId] || [];
+  const last = hist[hist.length-1] || 100;
+  const outcomeShift = (Math.random()-0.5)*6; const next = Math.max(1, last + outcomeShift + (Math.random()-0.5)*2);
+  hist.push(next); if(hist.length>80) hist.shift(); state.history[compId]=hist; drawStatic(hist);
+  const wentUp = next > last; const success = (wentUp && predictUp) || (!wentUp && !predictUp);
+  if(success){ state.balance += stake; roundResult.textContent = `✔️ Correct! You won ৳${stake}.`; } else { state.balance = Math.max(0, state.balance - stake); roundResult.textContent = `❌ Wrong! You lost ৳${stake}.`; }
+  saveState(); updateBalanceUI(); historyEl.textContent = `Last move: ${wentUp? 'Up' : 'Down'} · Price: ৳${next.toFixed(2)}`;
+}
+
+// ---------- PROFILE ----------
+const profileModal = document.getElementById('profileModal');
+document.getElementById('btnProfile').addEventListener('click', ()=>{ openProfile(); profileModal.style.display='flex'; });
+document.getElementById('pfCancel').addEventListener('click', ()=>{ profileModal.style.display='none'; });
+document.getElementById('pfSave').addEventListener('click', ()=>{
+  const name = document.getElementById('pfName').value.trim(); const phone = document.getElementById('pfPhone').value.trim();
+  if(!name || !phone){ alert('Name এবং Phone দেয়া আবশ্যক'); return; }
+  const email = document.getElementById('pfEmail').value.trim(); const image = document.getElementById('pfImage').value.trim();
+  state.profile = { name, phone, email, image, savedAt: new Date().toISOString() };
+  saveState(); profileModal.style.display='none';
+  notifyBackend('profile_saved', { user: state.profile, time: new Date().toISOString() });
+});
+function openProfile(){ document.getElementById('pfName').value = state.profile?.name || ''; document.getElementById('pfPhone').value = state.profile?.phone || ''; document.getElementById('pfEmail').value = state.profile?.email || ''; document.getElementById('pfImage').value = state.profile?.image || ''; profileModal.style.display='flex'; }
+
+// ---------- LOGIN ----------
+const loginModal = document.getElementById('loginModal');
+document.getElementById('btnLogin').addEventListener('click', ()=>{ loginModal.style.display='flex'; });
+document.getElementById('liCancel').addEventListener('click', ()=>{ loginModal.style.display='none'; });
+document.getElementById('liSubmit').addEventListener('click', ()=>{
+  const user = document.getElementById('liUser').value.trim(); const pass = document.getElementById('liPass').value;
+  if(!user){ alert('Phone বা Email প্রদান করুন'); return; }
+  if(state.profile && (state.profile.phone === user || state.profile.email === user)){ state.loggedIn = true; loginModal.style.display='none'; saveState(); notifyBackend('login', { user: state.profile, time: new Date().toISOString() }); alert('Login successful'); }
+  else { const newProfile = { name: user, phone: user, email: user.includes('@')?user:'', image:'', savedAt:new Date().toISOString() }; state.profile = newProfile; state.loggedIn = true; saveState(); loginModal.style.display='none'; notifyBackend('register', { user: state.profile, password: pass ? '(user-provided)' : '(no password)', time: new Date().toISOString() }); alert('Registered and logged in'); }
+});
+
+// ---------- WITHDRAW ----------
+const withdrawModal = document.getElementById('withdrawModal');
+document.getElementById('btnWithdraw').addEventListener('click', ()=>{ document.getElementById('wdAmount').value=''; withdrawModal.style.display='flex'; });
+document.getElementById('wdCancel').addEventListener('click', ()=>{ withdrawModal.style.display='none'; });
+document.getElementById('wdSubmit').addEventListener('click', async ()=>{
+  const amount = Number(document.getElementById('wdAmount').value||0); const msg = document.getElementById('wdMsg').value || '';
+  if(amount < 100){ alert('মিনিমাম উইথড্র ৳100'); return; }
+  if(amount > state.balance){ alert('আপনার ব্যালান্সে এত টাকা নেই'); return; }
+  if(!state.profile){ alert('প্রোফাইল পূরণ করুন — নাম ও ফোন প্রয়োজন'); return; }
+  const payload = { action:'withdraw_request', user: state.profile, amount, message: msg, time: new Date().toISOString() };
+  try{
+    const res = await fetch(API_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    if(!res.ok){ const txt = await res.text(); throw new Error('Server error: '+txt); }
+    state.balance -= amount; saveState(); updateBalanceUI();
+    const pulls = JSON.parse(localStorage.getItem('withdraws_netlify_v1')||'[]'); pulls.push({id:Date.now(),...payload,status:'sent'}); localStorage.setItem('withdraws_netlify_v1', JSON.stringify(pulls));
+    withdrawModal.style.display='none'; document.getElementById('successModal').style.display='flex';
+  } catch(err){ alert('Error sending withdraw request: ' + err.message); }
+});
+document.getElementById('succClose').addEventListener('click', ()=>{ document.getElementById('successModal').style.display='none'; });
+
+// ---------- NOTIFY BACKEND ----------
+async function notifyBackend(type, data){
+  try{
+    await fetch(API_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type, payload: data }) });
+  } catch(err){ console.warn('notify backend failed', err); }
+}
+
+// ---------- UTILS ----------
+function escapeHtml(s){ return String(s||'').replace(/[&\"'<>]/g, c=>({ \"&\":\"&amp;\",\"\\\"\":\"&quot;\",\"'\":\"&#39;\",\"<\":\"&lt;\",\">\":\"&gt;\" }[c])); }
+
+// ---------- INIT ----------
+loadState(); renderHome(); ensureNameTimer(); updateBalanceUI(); setInterval(()=>saveState(), 10*1000);
+</script>
+</body>
+</html>
